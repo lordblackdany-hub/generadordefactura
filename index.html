@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generador de Recibos - Comité Central Menonita</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f5f5f5;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  h2 {
+    text-align: center;
+    color: #1a237e;
+    margin-bottom: 8px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #666;
+    margin-bottom: 24px;
+    font-size: 14px;
+  }
+  .panel {
+    background: white;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+  }
+  .panel h3 {
+    color: #1a237e;
+    margin-top: 0;
+    font-size: 16px;
+    margin-bottom: 16px;
+  }
+  .form-group {
+    margin-bottom: 14px;
+  }
+  .form-group label {
+    display: block;
+    font-size: 13px;
+    color: #555;
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+  .form-group input, .form-group select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+  .form-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .btn {
+    padding: 12px 24px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    margin: 4px;
+  }
+  .btn:hover { opacity: 0.9; }
+  .btn-primary { background: #1a237e; color: white; }
+  .btn-success { background: #2e7d32; color: white; }
+  .btn-info { background: #0277bd; color: white; }
+  .btn-secondary { background: #757575; color: white; }
+  .preview-section {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+    display: none;
+  }
+  .preview-section h3 {
+    color: #1a237e;
+    margin-top: 0;
+    font-size: 16px;
+    margin-bottom: 12px;
+  }
+  .preview-area {
+    display: flex;
+    justify-content: center;
+    overflow-x: auto;
+    background: #f0f0f0;
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .preview-area svg {
+    max-width: 100%;
+    height: auto;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+  }
+  .actions {
+    text-align: center;
+    margin-top: 20px;
+  }
+  .firma-options {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .firma-preview {
+    max-width: 200px;
+    max-height: 80px;
+    border: 1px dashed #ccc;
+    border-radius: 6px;
+    margin-top: 8px;
+    display: none;
+  }
+  .firma-preview.visible {
+    display: block;
+  }
+  .firma-preview img {
+    max-width: 100%;
+    max-height: 80px;
+    object-fit: contain;
+  }
+</style>
+<base target="_blank">
+</head>
+<body>
+<div class="container">
+  <h2>📝 Generador de Recibos - Comité Central Menonita</h2>
+  <p class="subtitle">Crea recibos personalizados con firma digital</p>
+
+  <div class="panel">
+    <h3>⚙️ Datos del Recibo</h3>
+
+    <div class="form-group">
+      <label>Nombre del archivo (para descarga)</label>
+      <input type="text" id="nombreArchivo" placeholder="Ej: Pago de maletas">
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Número de Recibo</label>
+        <input type="number" id="numRecibo" placeholder="Ej: 1">
+      </div>
+      <div class="form-group">
+        <label>Recibí de</label>
+        <input type="text" id="recibiDe" placeholder="Ej: Comité Central Menonita">
+      </div>
+      <div class="form-group">
+        <label>Monto</label>
+        <input type="number" id="monto" step="0.01" placeholder="Ej: 51398.73">
+      </div>
+    </div>
+
+    <div class="form-row-2">
+      <div class="form-group">
+        <label>Moneda</label>
+        <select id="moneda">
+          <option value="Lempiras">Lempiras (HNL)</option>
+          <option value="Dólares">Dólares (USD)</option>
+          <option value="Quetzales">Quetzales (GTQ)</option>
+          <option value="Córdobas">Córdobas (NIO)</option>
+          <option value="Colones">Colones (CRC)</option>
+          <option value="Balboas">Balboas (PAB)</option>
+          <option value="Pesos Mexicanos">Pesos Mexicanos (MXN)</option>
+          <option value="Euros">Euros (EUR)</option>
+          <option value="Otra">Otra moneda...</option>
+        </select>
+      </div>
+      <div class="form-group" id="otraMonedaGroup" style="display:none;">
+        <label>Especificar moneda</label>
+        <input type="text" id="otraMoneda" placeholder="Ej: Pesos Colombianos">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Concepto (Por)</label>
+      <input type="text" id="concepto" placeholder="Ej: PDA">
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Día</label>
+        <input type="number" id="dia" min="1" max="31" placeholder="Ej: 30">
+      </div>
+      <div class="form-group">
+        <label>Mes</label>
+        <input type="number" id="mes" min="1" max="12" placeholder="Ej: 3">
+      </div>
+      <div class="form-group">
+        <label>Año</label>
+        <input type="number" id="anio" placeholder="Ej: 2026">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Firma</label>
+      <div class="firma-options">
+        <button class="btn btn-secondary" onclick="document.getElementById('firmaFile').click()">📤 Subir firma (imagen)</button>
+        <input type="file" id="firmaFile" accept="image/*" style="display:none" onchange="cargarFirma(event)">
+        <span style="color:#888; font-size:13px;">o escribe tu nombre:</span>
+        <input type="text" id="firmante" placeholder="Ej: Dany" style="width:150px;">
+      </div>
+      <div class="firma-preview" id="firmaPreview">
+        <img id="firmaImg" src="" alt="Firma">
+      </div>
+    </div>
+
+    <div style="text-align: center; margin-top: 8px;">
+      <button class="btn btn-primary" onclick="generarRecibo()">🖨️ Generar Recibo</button>
+    </div>
+  </div>
+
+  <!-- Vista Previa -->
+  <div class="preview-section" id="reciboContainer">
+    <h3>👁️ Vista Previa del Recibo</h3>
+    <div class="preview-area" id="reciboPreview"></div>
+    <div class="actions">
+      <button class="btn btn-success" onclick="descargarPNG()">💾 Descargar como Imagen (PNG)</button>
+      <button class="btn btn-info" onclick="descargarPDF()">📄 Descargar como PDF</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let reciboActual = null;
+let firmaBase64 = null;
+let usarFirmaImagen = false;
+
+// Mostrar campo "otra moneda" cuando se selecciona
+const monedaSelect = document.getElementById('moneda');
+const otraMonedaGroup = document.getElementById('otraMonedaGroup');
+monedaSelect.addEventListener('change', function() {
+  otraMonedaGroup.style.display = this.value === 'Otra' ? 'block' : 'none';
+});
+
+function cargarFirma(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    firmaBase64 = e.target.result;
+    usarFirmaImagen = true;
+    document.getElementById('firmaImg').src = firmaBase64;
+    document.getElementById('firmaPreview').classList.add('visible');
+    document.getElementById('firmante').value = '';
+  };
+  reader.readAsDataURL(file);
+}
+
+function numeroALetras(num) {
+  const unidades = ['','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve'];
+  const especiales = ['diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve'];
+  const decenas = ['','','veinte','treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'];
+  const centenas = ['','ciento','doscientos','trescientos','cuatrocientos','quinientos','seiscientos','setecientos','ochocientos','novecientos'];
+
+  function convertir(n) {
+    if (n === 0) return 'cero';
+    if (n < 10) return unidades[n];
+    if (n < 20) return especiales[n - 10];
+    if (n < 100) {
+      const d = Math.floor(n / 10);
+      const u = n % 10;
+      if (d === 2 && u > 0) return 'veinti' + unidades[u];
+      return decenas[d] + (u > 0 ? ' y ' + unidades[u] : '');
+    }
+    if (n < 1000) {
+      const c = Math.floor(n / 100);
+      const r = n % 100;
+      if (c === 1 && r === 0) return 'cien';
+      return centenas[c] + (r > 0 ? ' ' + convertir(r) : '');
+    }
+    if (n < 1000000) {
+      const m = Math.floor(n / 1000);
+      const r = n % 1000;
+      if (m === 1) return 'mil' + (r > 0 ? ' ' + convertir(r) : '');
+      return convertir(m) + ' mil' + (r > 0 ? ' ' + convertir(r) : '');
+    }
+    return n.toString();
+  }
+
+  const entero = Math.floor(num);
+  const decimal = Math.round((num - entero) * 100);
+  let resultado = convertir(entero);
+  resultado = resultado.charAt(0).toUpperCase() + resultado.slice(1);
+  if (decimal > 0) {
+    resultado += ' con ' + convertir(decimal) + ' centavos';
+  }
+  return resultado;
+}
+
+function formatearMonto(num) {
+  return num.toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function crearReciboSVG(datos) {
+  const { numRecibo, recibiDe, monto, moneda, concepto, dia, mes, anio, firmante } = datos;
+  const montoNum = parseFloat(monto) || 0;
+  const montoFormateado = monto ? formatearMonto(montoNum) : '';
+  const montoLetras = monto ? numeroALetras(montoNum) : '';
+  const diaStr = dia ? String(dia).padStart(2, '0') : '';
+  const mesStr = mes ? String(mes).padStart(2, '0') : '';
+  const anioStr = anio ? String(anio).slice(-2) : '';
+
+  // Firma: imagen o texto
+  let firmaSVG = '';
+  if (usarFirmaImagen && firmaBase64) {
+    firmaSVG = `<image x="400" y="320" width="200" height="60" href="${firmaBase64}" preserveAspectRatio="xMidYMid meet"/>`;
+  } else if (firmante) {
+    firmaSVG = `<text x="500" y="360" font-family="'Brush Script MT', 'Segoe Script', cursive" font-size="28" fill="#1565c0" text-anchor="middle" font-style="italic">${firmante}</text>`;
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="700" height="420" viewBox="0 0 700 420" style="background: white; max-width: 100%; height: auto;">
+    <!-- Borde exterior -->
+    <rect x="12" y="12" width="676" height="396" rx="14" ry="14" fill="none" stroke="#1a237e" stroke-width="2.5"/>
+    <rect x="20" y="20" width="660" height="380" rx="10" ry="10" fill="none" stroke="#1a237e" stroke-width="0.5" stroke-dasharray="5,5" opacity="0.4"/>
+
+    <!-- No. -->
+    <text x="55" y="58" font-family="Arial, sans-serif" font-size="17" font-weight="bold" fill="#000000">No.</text>
+    <line x1="85" y1="62" x2="150" y2="62" stroke="#000000" stroke-width="1.5"/>
+    <text x="117" y="58" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#1565c0" text-anchor="middle">${numRecibo}</text>
+
+    <!-- Fecha -->
+    <rect x="515" y="30" width="150" height="58" rx="5" fill="none" stroke="#000000" stroke-width="1.5"/>
+    <rect x="515" y="30" width="50" height="24" fill="#5c6bc0" rx="2"/>
+    <rect x="565" y="30" width="50" height="24" fill="#5c6bc0" rx="2"/>
+    <rect x="615" y="30" width="50" height="24" fill="#5c6bc0" rx="2"/>
+    <text x="540" y="47" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="white" text-anchor="middle">DIA</text>
+    <text x="590" y="47" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="white" text-anchor="middle">MES</text>
+    <text x="640" y="47" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="white" text-anchor="middle">AÑO</text>
+    <text x="540" y="76" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#1565c0" text-anchor="middle">${diaStr}</text>
+    <text x="590" y="76" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#1565c0" text-anchor="middle">${mesStr}</text>
+    <text x="640" y="76" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#1565c0" text-anchor="middle">${anioStr}</text>
+
+    <!-- Recibí de -->
+    <text x="55" y="120" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#000000">Recibí de:</text>
+    <line x1="145" y1="124" x2="645" y2="124" stroke="#000000" stroke-width="1"/>
+    <text x="155" y="118" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#1565c0">${recibiDe}</text>
+
+    <!-- La Suma de -->
+    <text x="55" y="168" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#000000">La Suma de:</text>
+    <line x1="160" y1="172" x2="645" y2="172" stroke="#000000" stroke-width="1"/>
+    <text x="170" y="166" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#1565c0">${montoFormateado}</text>
+
+    <!-- Línea de letras -->
+    <line x1="55" y1="210" x2="555" y2="210" stroke="#000000" stroke-width="1"/>
+    <text x="60" y="205" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#1565c0">${montoLetras}</text>
+    <text x="565" y="205" font-family="Arial, sans-serif" font-size="15" font-weight="bold" fill="#000000">${moneda}</text>
+
+    <!-- Por -->
+    <text x="55" y="258" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#000000">Por:</text>
+    <line x1="95" y1="262" x2="645" y2="262" stroke="#000000" stroke-width="1"/>
+    <text x="105" y="256" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#1565c0">${concepto}</text>
+
+    <!-- Líneas adicionales -->
+    <line x1="55" y1="300" x2="645" y2="300" stroke="#000000" stroke-width="0.8" opacity="0.6"/>
+    <line x1="55" y1="340" x2="645" y2="340" stroke="#000000" stroke-width="0.8" opacity="0.6"/>
+
+    <!-- Por: L. -->
+    <text x="55" y="390" font-family="Arial, sans-serif" font-size="15" font-weight="bold" fill="#000000">Por: L.</text>
+    <rect x="105" y="370" width="150" height="32" rx="5" fill="#e3f2fd" stroke="#1565c0" stroke-width="1"/>
+    <text x="180" y="391" font-family="Arial, sans-serif" font-size="15" font-weight="bold" fill="#1565c0" text-anchor="middle">${montoFormateado}</text>
+
+    <!-- Firma -->
+    <line x1="380" y1="375" x2="630" y2="375" stroke="#000000" stroke-width="1.5"/>
+    ${firmaSVG}
+    <text x="505" y="392" font-family="Arial, sans-serif" font-size="11" fill="#000000" text-anchor="middle" font-weight="bold">FIRMA</text>
+
+    <!-- Logo lateral -->
+    <text x="25" y="210" font-family="Arial, sans-serif" font-size="9" fill="#5c6bc0" text-anchor="middle" transform="rotate(-90, 25, 210)">Distribuidor Exclusivo de Honduras</text>
+    <text x="35" y="210" font-family="Arial, sans-serif" font-size="11" fill="#000000" text-anchor="middle" transform="rotate(-90, 35, 210)">@RiteONe</text>
+
+    <!-- Scanned with CamScanner -->
+    <rect x="575" y="398" width="105" height="20" rx="3" fill="none" stroke="#ccc" stroke-width="0.5"/>
+    <text x="627" y="407" font-family="Arial, sans-serif" font-size="8" fill="#999" text-anchor="middle">Scanned with</text>
+    <text x="627" y="414" font-family="Arial, sans-serif" font-size="9" fill="#666" text-anchor="middle" font-weight="bold">CamScanner</text>
+  </svg>`;
+}
+
+function generarRecibo() {
+  const monedaVal = document.getElementById('moneda').value;
+  const moneda = monedaVal === 'Otra' ? document.getElementById('otraMoneda').value : monedaVal;
+
+  const datos = {
+    numRecibo: document.getElementById('numRecibo').value,
+    recibiDe: document.getElementById('recibiDe').value,
+    monto: document.getElementById('monto').value,
+    moneda: moneda || 'Lempiras',
+    concepto: document.getElementById('concepto').value,
+    dia: document.getElementById('dia').value,
+    mes: document.getElementById('mes').value,
+    anio: document.getElementById('anio').value,
+    firmante: document.getElementById('firmante').value
+  };
+
+  reciboActual = datos;
+
+  document.getElementById('reciboContainer').style.display = 'block';
+  document.getElementById('reciboPreview').innerHTML = crearReciboSVG(datos);
+  document.getElementById('reciboContainer').scrollIntoView({ behavior: 'smooth' });
+}
+
+function svgToPng(svgString, callback) {
+  const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 700 * 2;
+  canvas.height = 420 * 2;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(2, 2);
+
+  const img = new Image();
+  img.onload = function() {
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, 700, 420);
+    ctx.drawImage(img, 0, 0, 700, 420);
+    const pngUrl = canvas.toDataURL('image/png');
+    URL.revokeObjectURL(url);
+    callback(pngUrl);
+  };
+  img.onerror = function() {
+    URL.revokeObjectURL(url);
+    callback(null);
+  };
+  img.src = url;
+}
+
+function descargarPNG() {
+  if (!reciboActual) return;
+  const svg = crearReciboSVG(reciboActual);
+  svgToPng(svg, function(pngUrl) {
+    if (!pngUrl) return;
+    const nombre = document.getElementById('nombreArchivo').value.trim() || 'Recibo';
+    const link = document.createElement('a');
+    link.download = nombre + '.png';
+    link.href = pngUrl;
+    link.click();
+  });
+}
+
+function descargarPDF() {
+  if (!reciboActual) return;
+
+  const { jsPDF } = window.jspdf;
+  if (!jsPDF) {
+    alert('Error: La librería PDF no se cargó. Verifica tu conexión a internet.');
+    return;
+  }
+
+  const doc = new jsPDF({
+    orientation: 'landscape',
+    unit: 'mm',
+    format: [210, 127]
+  });
+
+  const svg = crearReciboSVG(reciboActual);
+  const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+
+  const img = new Image();
+  img.onload = function() {
+    doc.addImage(img, 'PNG', 0, 0, 210, 127);
+    const nombre = document.getElementById('nombreArchivo').value.trim() || 'Recibo';
+    doc.save(nombre + '.pdf');
+    URL.revokeObjectURL(url);
+  };
+  img.onerror = function() {
+    URL.revokeObjectURL(url);
+    alert('Error al generar el PDF. Intenta descargar como imagen PNG.');
+  };
+  img.src = url;
+}
+</script>
+</body>
+</html>
